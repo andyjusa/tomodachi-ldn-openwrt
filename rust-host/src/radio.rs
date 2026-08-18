@@ -8,8 +8,9 @@ use std::path::Path;
 use std::thread;
 use std::time::{Duration, Instant};
 
-use crate::advertisement::HostAdvertisement;
+use crate::advertisement::{GuestAdvertisement, HostAdvertisement};
 use crate::crypto::ProdKeys;
+use crate::profile::APPLICATION_DATA;
 
 const ETH_P_ALL: u16 = 0x0003;
 const RADIOTAP_EMPTY: [u8; 8] = [0, 0, 8, 0, 0, 0, 0, 0];
@@ -89,35 +90,94 @@ fn random_bytes<const N: usize>() -> Result<[u8; N], Box<dyn Error>> {
     Ok(value)
 }
 
+fn send_advertisement(socket: &PacketSocket, frame: &[u8]) -> Result<(), Box<dyn Error>> {
+    let mut packet = Vec::with_capacity(RADIOTAP_EMPTY.len() + frame.len());
+    packet.extend_from_slice(&RADIOTAP_EMPTY);
+    packet.extend_from_slice(frame);
+    socket.send(&packet)
+}
+
 pub fn advertise(
     prod_keys_path: &Path,
     interface: &str,
     source_mac: [u8; 6],
+    ssid: [u8; 16],
+    server_random: [u8; 16],
+    challenge: u64,
+    name: &str,
+    participant_state_path: &Path,
     duration_seconds: u64,
 ) -> Result<(), Box<dyn Error>> {
     if duration_seconds == 0 || duration_seconds > 3600 {
         return Err("duration must be between 1 and 3600 seconds".into());
     }
     let keys = ProdKeys::load(prod_keys_path)?;
-    let frame = HostAdvertisement {
+    let mut guest = None;
+    let mut frame = HostAdvertisement {
         source_mac,
-        name: b"Hello!",
-        ssid: random_bytes()?,
-        server_random: random_bytes()?,
+        name: name.as_bytes(),
+        ssid,
+        server_random,
         nonce: random_bytes()?,
-        challenge: u64::from_be_bytes(random_bytes()?),
+        challenge,
         network_number: 42,
+        guest: None,
+        application_data: APPLICATION_DATA,
     }
     .encode(&keys)?;
-    let mut radiotap_frame = Vec::with_capacity(RADIOTAP_EMPTY.len() + frame.len());
-    radiotap_frame.extend_from_slice(&RADIOTAP_EMPTY);
-    radiotap_frame.extend_from_slice(&frame);
 
     let socket = PacketSocket::bind(interface)?;
     let deadline = Instant::now() + Duration::from_secs(duration_seconds);
     let mut count = 0_u64;
     while Instant::now() < deadline {
-        socket.send(&radiotap_frame)?;
+        if let Ok(state) = std::fs::read(participant_state_path) {
+            if let Ok(candidate) = GuestAdvertisement::decode_state(&state) {
+                if guest.as_ref() != Some(&candidate) {
+                    guest = Some(candidate);
+                    let intermediate = HostAdvertisement {
+                        source_mac,
+                        name: name.as_bytes(),
+                        ssid,
+                        server_random,
+                        nonce: random_bytes()?,
+                        challenge,
+                        network_number: 42,
+                        guest: guest.as_ref(),
+                        application_data: &[2],
+                    }
+                    .encode(&keys)?;
+                    send_advertisement(&socket, &intermediate)?;
+                    frame = HostAdvertisement {
+                        source_mac,
+                        name: name.as_bytes(),
+                        ssid,
+                        server_random,
+                        nonce: random_bytes()?,
+                        challenge,
+                        network_number: 42,
+                        guest: guest.as_ref(),
+                        application_data: &[4],
+                    }
+                    .encode(&keys)?;
+                    println!("advertisement-updated participants=2");
+                }
+            }
+        } else if guest.take().is_some() {
+            frame = HostAdvertisement {
+                source_mac,
+                name: name.as_bytes(),
+                ssid,
+                server_random,
+                nonce: random_bytes()?,
+                challenge,
+                network_number: 42,
+                guest: None,
+                application_data: APPLICATION_DATA,
+            }
+            .encode(&keys)?;
+            println!("advertisement-updated participants=1");
+        }
+        send_advertisement(&socket, &frame)?;
         count += 1;
         thread::sleep(Duration::from_millis(100));
     }

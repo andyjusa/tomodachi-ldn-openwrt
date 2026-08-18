@@ -9,6 +9,9 @@ use std::path::Path;
 const ADVERTISE_KEY_SOURCE: [u8; 16] = [
     0x19, 0x18, 0x84, 0x74, 0x3e, 0x24, 0xc7, 0x7d, 0x87, 0xc6, 0x9e, 0x42, 0x07, 0xd0, 0xc4, 0x38,
 ];
+const DATA_KEY_SOURCE: [u8; 16] = [
+    0xf1, 0xe7, 0x01, 0x84, 0x19, 0xa8, 0x4f, 0x71, 0x1d, 0xa7, 0x14, 0xc2, 0xcf, 0x91, 0x9c, 0x9c,
+];
 
 pub struct ProdKeys {
     values: HashMap<String, Vec<u8>>,
@@ -46,18 +49,36 @@ impl ProdKeys {
             .map_err(|_| format!("prod.keys entry {name} is not 16 bytes").into())
     }
 
-    pub fn derive_advertise_key(&self, network_id: &[u8]) -> Result<[u8; 16], Box<dyn Error>> {
+    fn derive_key(&self, material: &[u8], source: [u8; 16]) -> Result<[u8; 16], Box<dyn Error>> {
         let master = self.key16("master_key_00")?;
         let kek_source = self.key16("aes_kek_generation_source")?;
         let key_source = self.key16("aes_key_generation_source")?;
         let key = decrypt_block(master, kek_source)?;
-        let key = decrypt_block(key, ADVERTISE_KEY_SOURCE)?;
+        let key = decrypt_block(key, source)?;
         let key = decrypt_block(key, key_source)?;
-        let digest = Sha256::digest(network_id);
+        let digest = Sha256::digest(material);
         let material: [u8; 16] = digest[..16]
             .try_into()
             .map_err(|_| "SHA-256 prefix has an unexpected size")?;
         decrypt_block(key, material)
+    }
+
+    pub fn derive_advertise_key(&self, network_id: &[u8]) -> Result<[u8; 16], Box<dyn Error>> {
+        self.derive_key(network_id, ADVERTISE_KEY_SOURCE)
+    }
+
+    pub fn derive_data_key(
+        &self,
+        server_random: &[u8; 16],
+        password: &[u8],
+    ) -> Result<[u8; 16], Box<dyn Error>> {
+        if !(16..=64).contains(&password.len()) {
+            return Err("LDN password must contain between 16 and 64 bytes".into());
+        }
+        let mut material = Vec::with_capacity(server_random.len() + password.len());
+        material.extend_from_slice(server_random);
+        material.extend_from_slice(password);
+        self.derive_key(&material, DATA_KEY_SOURCE)
     }
 }
 
@@ -77,6 +98,20 @@ mod tests {
         let keys = ProdKeys::parse("master_key_00 = 00000000000000000000000000000000")?;
         let error = keys.derive_advertise_key(&[0; 32]).err();
         assert!(error.is_some());
+        Ok(())
+    }
+
+    #[test]
+    fn data_key_is_stable() -> Result<(), Box<dyn Error>> {
+        let keys = ProdKeys::parse(
+            "master_key_00=00000000000000000000000000000000\n\
+             aes_kek_generation_source=11111111111111111111111111111111\n\
+             aes_key_generation_source=22222222222222222222222222222222\n",
+        )?;
+        assert_eq!(
+            hex::encode(keys.derive_data_key(&[0x44; 16], b"ABCDEFGHIJKLMNOPQRSTUVWXYZ")?),
+            "ca51fc177fdf2e7d0a1fcf867e081351"
+        );
         Ok(())
     }
 }

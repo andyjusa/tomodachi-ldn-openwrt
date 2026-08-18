@@ -70,3 +70,16 @@ preserved. Reauthentication by an already-connected MAC is idempotent.
 
 Until gates 1-7 pass, the Python implementation remains the rollback path and
 the Rust executable is experimental.
+
+## Current hardware evidence
+
+On 2026-08-18, gates 1-5 and gate 7 passed on the GL-AR300M with an unmodified
+retail Switch 2. The observed lifecycle was AP ready, station association,
+challenge authentication, ARP reply, UDP handshake, outgoing TCP handshake,
+and incoming TCP handshake. Router Wi-Fi and temporary key/state cleanup were
+verified after the run. The private capture, device addresses, and key material
+are not part of this repository.
+
+Gate 6 remains open: the Rust host currently exits its data-plane worker after
+the two TCP handshakes and does not yet maintain ACK/retransmission state or
+carry the Tomodachi CLTP stream.

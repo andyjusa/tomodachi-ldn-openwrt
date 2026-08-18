@@ -3,6 +3,8 @@ pub const SCENE_ID: u16 = 1;
 pub const APPLICATION_VERSION: u16 = 2;
 pub const DEFAULT_CHANNEL: u8 = 6;
 pub const MAX_PARTICIPANTS: u8 = 2;
+pub const HOST_PLATFORM: u8 = 1;
+pub const APPLICATION_DATA: &[u8] = &[1];
 pub const LDN_PASSWORD: &[u8; 26] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 
 pub const PROFILE_JSON: &str = r#"{
@@ -26,6 +28,8 @@ mod tests {
         assert_eq!(APPLICATION_VERSION, 2);
         assert_eq!(DEFAULT_CHANNEL, 6);
         assert_eq!(MAX_PARTICIPANTS, 2);
+        assert_eq!(HOST_PLATFORM, 1);
+        assert_eq!(APPLICATION_DATA, [1]);
         assert_eq!(LDN_PASSWORD, b"ABCDEFGHIJKLMNOPQRSTUVWXYZ");
     }
 }

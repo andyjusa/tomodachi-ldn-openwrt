@@ -5,12 +5,20 @@ No public Rust implementation was found that creates the required Linux
 Python implementation therefore remains the behavioral oracle while
 `rust-host/` is ported in reviewable, differentially tested slices.
 
-The current native milestone builds as a 648 KiB statically linked MIPS32r2
-binary, runs on the GL-AR300M without Python, and emits encrypted Tomodachi LDN
-advertisements through an `AF_PACKET` monitor socket. A router capture observed
-100 valid Tomodachi ActionFrames from a five-second Rust run. Authentication,
-AP station management, CCMP data transport, TCP, and CLTP integration are still
-required before the `host` command replaces the Python rollback path.
+The current native milestone builds as an approximately 803 KiB statically
+linked MIPS32r2 binary and runs on the GL-AR300M without Python. On 2026-08-18,
+an unmodified retail Switch 2 completed the native join path through:
+
+- encrypted Tomodachi LDN ActionFrame discovery;
+- `nl80211` station authentication and association;
+- Nintendo challenge authentication and participant allocation;
+- CCMP-protected ARP and UDP exchange; and
+- both outgoing and incoming TCP three-way handshakes.
+
+The successful private hardware capture is intentionally excluded from Git.
+Persistent TCP stream handling, retransmission, application framing, and the
+Tomodachi CLTP transfer remain before this can perform an in-game exchange or
+replace the Python rollback path.
 
 ## Public candidates checked
 
@@ -33,11 +41,13 @@ The Rust host must:
 1. build for the GL-AR300M's MIPS/OpenWrt target;
 2. create and clean up its AP, monitor, TAP, station, and key state;
 3. emit ActionFrames accepted by `tomodachi-link inspect`;
-4. associate with an unmodified retail Switch;
-5. complete the Tomodachi CLTP transfer; and
+4. associate with an unmodified retail Switch and complete UDP/TCP setup;
+5. maintain the TCP stream and complete the Tomodachi CLTP transfer; and
 6. restore the router's normal Wi-Fi after success, error, or interruption.
 
-Until all gates pass, the tested implementation and rollback path remains public
+Gates 1-4 and cleanup after both normal exit and interruption have hardware
+evidence. Gate 5 remains open. Until all gates pass, the tested implementation
+and rollback path remains public
 `sbjessee/LDN-TL-LTD` revision
 `06c92bdae510b995f8256049388c2109c9dfb5a8` plus the compatibility-only patches
 under `patches/`.
