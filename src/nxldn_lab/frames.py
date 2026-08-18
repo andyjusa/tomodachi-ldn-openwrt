@@ -129,7 +129,7 @@ def parse_network_info(content: bytes) -> NetworkInfo:
                 local_communication_version=int.from_bytes(raw[0x2C:0x2E], "big", signed=True),
             )
         )
-    advertise_size = int.from_bytes(content[0x1D8:0x1DA], "big")
+    advertise_size = int.from_bytes(content[0x1DA:0x1DC], "big")
     if advertise_size > 0x180:
         raise ValueError("decrypted NetworkInfo has invalid advertise data size")
     return NetworkInfo(

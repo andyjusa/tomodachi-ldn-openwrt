@@ -1,0 +1,6 @@
+[target.mips-unknown-linux-musl]
+linker = "scripts/mips-openwrt-linker.sh"
+rustflags = [
+    "-C", "target-cpu=mips32r2",
+    "-C", "target-feature=+crt-static",
+]

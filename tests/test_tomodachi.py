@@ -243,7 +243,8 @@ def test_host_action_round_trip_with_derived_key(tmp_path: Path) -> None:
     assert info.nodes[0].username == "Codex"
     assert info.nodes[0].mac == "94:83:c4:87:66:02"
     assert info.nodes[0].flags == 1
-    assert info.advertise_data == ""
+    assert info.advertise_data_size == 1
+    assert info.advertise_data == "01"
 
     capture = tmp_path / "host.pcap"
     write_raw_80211_pcap(capture, packet)

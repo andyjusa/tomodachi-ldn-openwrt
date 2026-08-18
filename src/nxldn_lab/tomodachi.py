@@ -269,6 +269,9 @@ def build_host_action(
     plaintext[node + 0x0B] = 1
     plaintext[node + 0x0C : node + 0x0C + len(name)] = name
     plaintext[node + 0x2C : node + 0x2E] = APPLICATION_VERSION.to_bytes(2, "big")
+    application_data = b"\x01"
+    plaintext[0x1DA:0x1DC] = len(application_data).to_bytes(2, "big")
+    plaintext[0x1DC : 0x1DC + len(application_data)] = application_data
     plaintext[-8:] = challenge.to_bytes(8, "big")
 
     header = network_id + bytes([4, 2]) + len(plaintext).to_bytes(2, "big") + nonce

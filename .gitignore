@@ -28,8 +28,8 @@ dist/
 build/
 *.egg-info/
 
-# Local protocol experiments are not the published LDN implementation.
-/rust/
+/rust-host/target/
+/toolchains/
 
 # One-off local frame-injection diagnostic; not part of the public host path.
 /scripts/router_inject.py

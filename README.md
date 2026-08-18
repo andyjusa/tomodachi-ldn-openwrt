@@ -3,8 +3,13 @@
 Experimental OpenWrt tooling for observing and hosting the Nintendo Switch
 local wireless mode used by *Tomodachi Life: Living the Dream*.
 
-This repository does not implement Nintendo's LDN stack. Raw-radio hosting is
-provided by the public GPL-3.0 project
+The repository contains an experimental native Rust implementation of the
+Tomodachi LDN discovery and join path. It has been hardware-tested on an
+unmodified retail Switch 2 through association, authentication, encrypted
+ARP/UDP, and bidirectional TCP handshakes. It does not yet maintain the TCP
+stream or complete the Tomodachi CLTP exchange.
+
+The tested rollback implementation is the public GPL-3.0 project
 [`sbjessee/LDN-TL-LTD`](https://github.com/sbjessee/LDN-TL-LTD), pinned at
 revision `06c92bdae510b995f8256049388c2109c9dfb5a8`, with the small
 compatibility patches under `patches/`.
@@ -13,6 +18,7 @@ compatibility patches under `patches/`.
 
 - prepare and inspect an OpenWrt/mac80211 radio endpoint;
 - capture and identify Tomodachi LDN ActionFrames;
+- run the native Rust AP/authentication/CCMP join path on OpenWrt;
 - run the patched public host with cleanup-safe GL.iNet radio handling;
 - encode and inspect local CLTP fixtures; and
 - document the remaining retail-Switch and CLTP acceptance gates.
@@ -65,13 +71,14 @@ and restores Wi-Fi while removing the key on handled exit. Run
 `prepare-runtime` again after a router reboot because Python is installed in
 RAM to avoid exhausting persistent flash.
 
-The public host has transmitted valid advertisements and a retail Switch has
-associated and authenticated. A repeated-authentication compatibility issue
-was reproduced, patched, and covered by a router-side regression test. A fresh
-retail-Switch join and complete CLTP transfer remain hardware acceptance gates.
+The native Rust host has completed discovery, association, challenge
+authentication, ARP, UDP, and both TCP handshake directions with a retail
+Switch. A persistent TCP/CLTP transfer remains the next hardware acceptance
+gate. The Python host remains the rollback path while that work is unfinished.
 
 See [TOMODACHI.md](TOMODACHI.md) for the exact workflow and
-[RUST_PORT.md](RUST_PORT.md) for the public-implementation-only Rust boundary.
+[PORTING_CONTRACT.md](PORTING_CONTRACT.md) for the Python-to-Rust acceptance
+contract. The native host is experimental until every hardware gate passes.
 
 ## License
 

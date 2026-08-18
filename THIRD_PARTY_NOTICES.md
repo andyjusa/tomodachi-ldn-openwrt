@@ -14,3 +14,7 @@ files under `patches/`.
 
 `patches/python-netlink-trio022.patch` targets `python-netlink` 0.0.15, which
 is GPLv3. Its source is not vendored.
+
+The experimental Rust host is a clean port guided by the pinned GPL-3.0
+`LDN-TL-LTD` behavior and is distributed under this repository's GPL-3.0-only
+license. Upstream source files are not vendored.
