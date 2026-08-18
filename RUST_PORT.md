@@ -1,8 +1,16 @@
-# Rust integration boundary
+# Rust host status
 
-No in-house Rust rewrite is maintained or published by this project. A Rust
-binary may be added only by integrating a public implementation whose license
-permits redistribution and whose code covers the required raw-radio host path.
+No public Rust implementation was found that creates the required Linux
+`nl80211` AP/monitor/TAP path for an unmodified retail Switch. The public
+Python implementation therefore remains the behavioral oracle while
+`rust-host/` is ported in reviewable, differentially tested slices.
+
+The current native milestone builds as a 648 KiB statically linked MIPS32r2
+binary, runs on the GL-AR300M without Python, and emits encrypted Tomodachi LDN
+advertisements through an `AF_PACKET` monitor socket. A router capture observed
+100 valid Tomodachi ActionFrames from a five-second Rust run. Authentication,
+AP station management, CCMP data transport, TCP, and CLTP integration are still
+required before the `host` command replaces the Python rollback path.
 
 ## Public candidates checked
 
@@ -20,7 +28,7 @@ or source.
 
 ## Acceptance gates
 
-A public Rust integration must, without locally reimplementing the protocol:
+The Rust host must:
 
 1. build for the GL-AR300M's MIPS/OpenWrt target;
 2. create and clean up its AP, monitor, TAP, station, and key state;
@@ -29,7 +37,7 @@ A public Rust integration must, without locally reimplementing the protocol:
 5. complete the Tomodachi CLTP transfer; and
 6. restore the router's normal Wi-Fi after success, error, or interruption.
 
-Until all gates pass, the tested implementation remains public
+Until all gates pass, the tested implementation and rollback path remains public
 `sbjessee/LDN-TL-LTD` revision
 `06c92bdae510b995f8256049388c2109c9dfb5a8` plus the compatibility-only patches
 under `patches/`.

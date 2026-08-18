@@ -71,7 +71,8 @@ was reproduced, patched, and covered by a router-side regression test. A fresh
 retail-Switch join and complete CLTP transfer remain hardware acceptance gates.
 
 See [TOMODACHI.md](TOMODACHI.md) for the exact workflow and
-[RUST_PORT.md](RUST_PORT.md) for the public-implementation-only Rust boundary.
+[PORTING_CONTRACT.md](PORTING_CONTRACT.md) for the Python-to-Rust acceptance
+contract. The native host is experimental until every hardware gate passes.
 
 ## License
 
