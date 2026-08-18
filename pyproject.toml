@@ -1,0 +1,30 @@
+[project]
+name = "tomodachi-ldn-openwrt"
+version = "0.1.0"
+description = "OpenWrt tools for Tomodachi Life Nintendo Switch LDN research"
+readme = "README.md"
+license = "GPL-3.0-only"
+requires-python = ">=3.13"
+dependencies = [
+    "cryptography>=50.0.0",
+]
+
+[project.urls]
+Repository = "https://github.com/andyjusa/tomodachi-ldn-openwrt"
+Issues = "https://github.com/andyjusa/tomodachi-ldn-openwrt/issues"
+
+[project.scripts]
+nxldn-router = "nxldn_lab.openwrt:main"
+tomodachi-link = "nxldn_lab.tomodachi:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/nxldn_lab"]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.1.1",
+]
